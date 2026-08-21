@@ -1,0 +1,19 @@
+services:
+    dev:
+        build:
+            context: ..
+            dockerfile: docker/Dockerfile
+        image: lidar-test:latest
+        volumes:
+            - ../src:/ros_ws/src
+        stdin_open: true
+        tty: true
+        environment:
+            - ROS_DOMAIN_ID=0
+        networks:
+            - dev-network
+
+networks:
+    dev-network:
+        driver: bridge
+
