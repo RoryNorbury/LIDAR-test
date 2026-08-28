@@ -9,7 +9,7 @@ source /opt/ros/jazzy/setup.bash
 echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc
 
 # Build the package
-# colcon build --base-paths src --build-base build --install-base install
+colcon build --base-paths src --build-base build --install-base install
 
 # Source the workspace setup file, if it exists
 if [ -f /app/install/setup.bash ]; then
