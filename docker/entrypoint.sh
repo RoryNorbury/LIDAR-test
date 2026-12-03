@@ -4,9 +4,11 @@
 set -e
 
 # Install livox_ros_driver package (needed for FAST_LIO_ROS2, but unused)
-git clone https://github.com/Livox-SDK/Livox-SDK2.git
+if [ ! -d /ros_ws/Livox-SDK2 ]; then
+  git clone https://github.com/Livox-SDK/Livox-SDK2.git /ros_ws/Livox-SDK2
+fi
 cd ./Livox-SDK2/
-mkdir build
+mkdir -p build
 cd build
 cmake .. && make -j
 make install
