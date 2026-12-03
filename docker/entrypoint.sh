@@ -34,11 +34,8 @@ if [ -f /ros_ws/install/setup.bash ]; then
   echo "source /ros_ws/install/setup.bash" >> ~/.bashrc
 fi
 
-# Launch the unitree node in the background
-ros2 run unitree_lidar_ros2 unitree_lidar_ros2_node &
-
-# Launch the FAST_LIO_ROS2 sample in the background
-ros2 launch fast_lio mapping.launch.py config_file:=unilidar.yaml &
+# Launch Unitree Lidar ROS2 node, FAST_LIO_ROS2 node, and RViz2
+ros2 launch lidar_test launch.py config_file:=unilidar.yaml
 
 
 # Execute the command passed to the entrypoint script

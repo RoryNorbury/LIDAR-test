@@ -16,6 +16,10 @@ add_executable(lidar_test src/main.cpp)
 install(TARGETS lidar_test
   DESTINATION lib/${PROJECT_NAME})
 
+# add launch file(s) from launch directory
+install(DIRECTORY launch
+  DESTINATION share/${PROJECT_NAME}
+)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
