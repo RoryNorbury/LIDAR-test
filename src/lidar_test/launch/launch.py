@@ -17,7 +17,7 @@ def generate_launch_description():
         parameters= [
                 
                 {'initialize_type': 1},
-                {'work_mode': 0},
+                {'work_mode': 8},
                 # Keep cloud and IMU timestamps in the same sensor clock domain.
                 {'use_system_timestamp': False},
                 {'range_min': 0.0},
