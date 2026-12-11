@@ -6,7 +6,6 @@ services:
             dockerfile: docker/Dockerfile
         image: lidar-test:latest
         volumes:
-            - ../src:/ros_ws/src
             - /tmp/.X11-unix:/tmp/.X11-unix:rw
         stdin_open: true
         tty: true
