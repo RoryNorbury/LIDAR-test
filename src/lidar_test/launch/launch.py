@@ -2,7 +2,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, TimerAction
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -67,18 +67,27 @@ def generate_launch_description():
         description='RViz config file path'
     )
 
-    fast_lio_node = Node(
-        package='fast_lio',
-        executable='fastlio_mapping',
-        parameters=[PathJoinSubstitution([config_path, config_file]),
-                    {'use_sim_time': use_sim_time}],
-        output='screen'
+    fast_lio_node = TimerAction(
+        period=30.0,
+        actions=[
+            Node(
+                package='fast_lio',
+                executable='fastlio_mapping',
+                parameters=[PathJoinSubstitution([config_path, config_file]),
+                            {'use_sim_time': use_sim_time}],
+                output='screen'
+            )
+        ]
     )
-    rviz_node = Node(
-        package='rviz2',
-        executable='rviz2',
-        arguments=['-d', rviz_cfg],
-        condition=IfCondition(rviz_use)
+    rviz_node = TimerAction(
+        period=30.0,
+        actions=[
+            Node(
+                package='rviz2',
+                executable='rviz2',
+                arguments=['-d', rviz_cfg],
+                condition=IfCondition(rviz_use)
+            )]
     )
 
     ld = LaunchDescription()

@@ -23,6 +23,7 @@ int main(int argc, char *argv[])
         printf("Unilidar initialization succeed!\n");
     }
 
+    std::cout << "Starting lidar rotation ..." << std::endl;
     lreader->startLidarRotation();
     sleep(1);
     
@@ -34,9 +35,11 @@ int main(int argc, char *argv[])
 
     // Reset Lidar
     lreader->resetLidar();
+    std::cout << "Reset Lidar." << std::endl;
     sleep(1);
 
     // Process
+    std::cout << "Starting process..." << std::endl;
     exampleProcess(lreader);
     
     return 0;

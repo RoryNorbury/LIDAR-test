@@ -146,8 +146,31 @@ UnitreeLidarSDKNode::UnitreeLidarSDKNode(const rclcpp::NodeOptions &options)
         exit(0);
     }
 
-    lsdk_->setLidarWorkMode(work_mode_);
 
+    lsdk_->setLidarWorkMode(work_mode_);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+
+    lsdk_->resetLidar();
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    
+    // Get lidar version
+    // Added by SRT - Ensures that the Lidar is ready to send data before proceeding
+    std::cout << "Waiting for Lidar to be ready..." << std::endl;
+    std::string versionSDK;
+    std::string versionHardware;
+    std::string versionFirmware;
+    while (!lsdk_->getVersionOfLidarFirmware(versionFirmware))
+    {
+        lsdk_->runParse();
+    }
+    lsdk_->getVersionOfLidarHardware(versionHardware);
+    lsdk_->getVersionOfSDK(versionSDK);
+
+    std::cout << "lidar hardware version = " << versionHardware << std::endl
+              << "lidar firmware version = " << versionFirmware << std::endl
+              << "lidar sdk version = " << versionSDK << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    
     // ROS2
     broadcaster_ = std::make_shared<tf2_ros::TransformBroadcaster>(*this);
     pub_cloud_ = this->create_publisher<sensor_msgs::msg::PointCloud2>(cloud_topic_, 10);
