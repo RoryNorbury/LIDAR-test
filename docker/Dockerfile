@@ -14,7 +14,7 @@ RUN mkdir -p /ros_ws/src
 # Copy soure files into the container
 COPY src /ros_ws/src
 
-# Source and Build Livox driver
+# Source and install Livox driver
 RUN git clone https://github.com/Livox-SDK/Livox-SDK2.git /ros_ws/Livox-SDK2 \
 && cd /ros_ws/Livox-SDK2 \
 && mkdir -p build && cd build \
@@ -39,6 +39,5 @@ RUN sed -i 's/\r$//' /entrypoint.sh
 # Make the entrypoint script executable
 RUN chmod +x /entrypoint.sh
 
-# Dev image, source files are mounted from the host machine
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["bash"]
