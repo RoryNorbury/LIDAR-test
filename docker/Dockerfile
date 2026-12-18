@@ -17,19 +17,26 @@ RUN git clone https://github.com/Livox-SDK/Livox-SDK2.git /ros_ws/Livox-SDK2 \
 && mkdir -p build && cd build \
 && cmake .. && make -j"$(nproc)" && make install
 
-# Copy source files only after independent system dependencies are installed,
-# so source edits do not invalidate the Livox SDK layer above.
-COPY src /ros_ws/src
+# Copy and build Livox separately so changes to other ROS packages do not
+# invalidate this driver build layer.
+COPY src/livox_ros_driver2 /ros_ws/src/livox_ros_driver2
 
 # Build the Livox ROS2 driver
 RUN /bin/bash -lc "source /opt/ros/jazzy/setup.bash \
 && cd /ros_ws/src/livox_ros_driver2 \
 && ./build.sh jazzy"
 
-# Build the ROS2 packages
+# Copy the remaining packages after the Livox build layer.
+COPY src/FAST_LIO_ROS2 /ros_ws/src/FAST_LIO_ROS2
+COPY src/lidar_test /ros_ws/src/lidar_test
+COPY src/unitree_lidar_ros2 /ros_ws/src/unitree_lidar_ros2
+COPY src/unitree_lidar_sdk /ros_ws/src/unitree_lidar_sdk
+
+# Build remaining ROS2 packages, using the already-built Livox package.
 RUN /bin/bash -lc "source /opt/ros/jazzy/setup.bash \
+&& source /ros_ws/install/setup.bash \
 && cd /ros_ws \
-&& colcon build --base-paths src --build-base build --install-base install"
+&& colcon build --base-paths src --build-base build --install-base install --packages-skip livox_ros_driver2"
 
 # Copy entrypoint script into container
 COPY docker/entrypoint.sh /entrypoint.sh
