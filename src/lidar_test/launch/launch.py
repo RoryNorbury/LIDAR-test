@@ -39,11 +39,11 @@ def generate_launch_description():
                 ]
     )
 
-    # Add FAST_LIO node
-    package_path = get_package_share_directory('fast_lio')
+    # Add POINT_LIO node
+    package_path = get_package_share_directory('point_lio')
     default_config_path = os.path.join(package_path, 'config')
     default_rviz_config_path = os.path.join(
-        package_path, 'rviz', 'fastlio.rviz')
+        package_path, 'rviz', 'pointlio.rviz')
 
     use_sim_time = LaunchConfiguration('use_sim_time')
     config_path = LaunchConfiguration('config_path')
@@ -72,10 +72,10 @@ def generate_launch_description():
         description='RViz config file path'
     )
 
-    fast_lio_node = Node(
-        package='fast_lio',
-        executable='fastlio_mapping',
-        name='fastlio_mapping',
+    point_lio_node = Node(
+        package='point_lio',
+        executable='pointlio_mapping',
+        name='pointlio_mapping',
         parameters=[PathJoinSubstitution([config_path, config_file]),
                     {'use_sim_time': use_sim_time}],
         output='screen'
@@ -115,7 +115,7 @@ def generate_launch_description():
         OnStateTransition(
             target_lifecycle_node=unilidar_node,
             goal_state='active',
-            entities=[fast_lio_node, rviz_node],
+            entities=[point_lio_node, rviz_node],
             handle_once=True,
         )
     )
@@ -127,7 +127,7 @@ def generate_launch_description():
     ld.add_action(declare_rviz_cmd)
     ld.add_action(declare_rviz_config_path_cmd)
 
-    ld.add_action(start_dependents_on_unilidar_active)
+    # ld.add_action(start_dependents_on_unilidar_active)
     ld.add_action(activate_unilidar)
     ld.add_action(unilidar_node)
     ld.add_action(configure_unilidar)

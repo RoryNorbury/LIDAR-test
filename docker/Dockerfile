@@ -27,7 +27,7 @@ RUN /bin/bash -lc "source /opt/ros/jazzy/setup.bash \
 && ./build.sh jazzy"
 
 # Copy the remaining packages after the Livox build layer.
-COPY src/FAST_LIO_ROS2 /ros_ws/src/FAST_LIO_ROS2
+COPY src/point_lio_ros2 /ros_ws/src/point_lio_ros2
 COPY src/lidar_test /ros_ws/src/lidar_test
 COPY src/unitree_lidar_ros2 /ros_ws/src/unitree_lidar_ros2
 COPY src/unitree_lidar_sdk /ros_ws/src/unitree_lidar_sdk

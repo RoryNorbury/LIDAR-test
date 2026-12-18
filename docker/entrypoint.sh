@@ -12,8 +12,9 @@ if [ -f /ros_ws/install/setup.bash ]; then
   echo "source /ros_ws/install/setup.bash" >> ~/.bashrc
 fi
 
-# Launch Unitree Lidar ROS2 node, FAST_LIO_ROS2 node, and RViz2
-ros2 launch lidar_test launch.py config_file:=unilidar.yaml
+
+# Launch Unitree Lidar ROS2 node, POINT_LIO_ROS2 node, and RViz2
+ros2 launch lidar_test launch.py config_file:=unilidar_l2.yaml
 
 # Execute any command passed to the entrypoint script
 exec "$@"
