@@ -11,14 +11,15 @@ RUN apt-get update && apt-get install -y \
 WORKDIR /ros_ws
 RUN mkdir -p /ros_ws/src
 
-# Copy soure files into the container
-COPY src /ros_ws/src
-
 # Source and install Livox driver
 RUN git clone https://github.com/Livox-SDK/Livox-SDK2.git /ros_ws/Livox-SDK2 \
 && cd /ros_ws/Livox-SDK2 \
 && mkdir -p build && cd build \
 && cmake .. && make -j"$(nproc)" && make install
+
+# Copy source files only after independent system dependencies are installed,
+# so source edits do not invalidate the Livox SDK layer above.
+COPY src /ros_ws/src
 
 # Build the Livox ROS2 driver
 RUN /bin/bash -lc "source /opt/ros/jazzy/setup.bash \

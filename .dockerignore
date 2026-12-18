@@ -1,0 +1,7 @@
+# ROS and CMake outputs are regenerated inside the image
+**/build/
+**/install/
+**/log/
+
+# Repository metadata is not needed to build the image
+**/.git/
