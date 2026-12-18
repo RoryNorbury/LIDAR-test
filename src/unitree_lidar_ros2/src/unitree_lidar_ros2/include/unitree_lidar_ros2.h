@@ -13,6 +13,7 @@
 #include <iterator>
 #include <algorithm>
 #include <chrono>
+#include <thread>
 
 #include <pcl/io/pcd_io.h>
 #include <pcl/point_types.h>
@@ -25,6 +26,8 @@
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp/time.hpp"
 
+#include "rclcpp_lifecycle/lifecycle_node.hpp"
+
 #include "tf2_ros/transform_broadcaster.h"
 #include "tf2/LinearMath/Quaternion.h"
 #include "geometry_msgs/msg/transform_stamped.hpp"
@@ -35,10 +38,19 @@
 
 using std::placeholders::_1;
 
-class UnitreeLidarSDKNode : public rclcpp::Node
+class UnitreeLidarSDKNode : public rclcpp_lifecycle::LifecycleNode
 {
 public:
     explicit UnitreeLidarSDKNode(const rclcpp::NodeOptions &options = rclcpp::NodeOptions());
+
+    rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
+    on_configure(const rclcpp_lifecycle::State &);
+
+    rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
+    on_activate(const rclcpp_lifecycle::State &);
+    
+    rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
+    on_deactivate(const rclcpp_lifecycle::State &);
 
     ~UnitreeLidarSDKNode() {};
 
@@ -79,103 +91,8 @@ protected:
 ///////////////////////////////////////////////////////////////////
 
 UnitreeLidarSDKNode::UnitreeLidarSDKNode(const rclcpp::NodeOptions &options)
-    : Node("unitre_lidar_sdk_node", options)
+    : rclcpp_lifecycle::LifecycleNode("unitre_lidar_sdk_node", options)
 {
-    // load config parameters
-    declare_parameter<int>("initialize_type", 2);
-    declare_parameter<int>("work_mode", 0);
-    declare_parameter<bool>("use_system_timestamp", true);
-    declare_parameter<double>("range_min", 0);
-    declare_parameter<double>("range_max", 50);
-    declare_parameter<int>("cloud_scan_num", 18);
-
-    declare_parameter<std::string>("serial_port", "/dev/ttyACM0");
-    declare_parameter<int>("baudrate", 4000000);
-
-    declare_parameter<int>("lidar_port", 6101);
-    declare_parameter<std::string>("lidar_ip", "192.168.1.2");
-    declare_parameter<int>("local_port", 6201);
-    declare_parameter<std::string>("local_ip", "192.168.1.62");
-
-    declare_parameter<std::string>("cloud_frame", "unilidar_lidar");
-    declare_parameter<std::string>("cloud_topic", "unilidar/cloud");
-
-    declare_parameter<std::string>("imu_frame", "unilidar_imu");
-    declare_parameter<std::string>("imu_topic", "unilidar/imu");
-
-    work_mode_ = get_parameter("work_mode").as_int();
-    initialize_type_ = get_parameter("initialize_type").as_int();
-
-    serial_port_ = get_parameter("serial_port").as_string();
-    baudrate_ = get_parameter("baudrate").as_int();
-
-    lidar_port_ = get_parameter("lidar_port").as_int();
-    lidar_ip_ = get_parameter("lidar_ip").as_string();
-    local_port_ = get_parameter("local_port").as_int();
-    local_ip_ = get_parameter("local_ip").as_string();
-
-    cloud_scan_num_ = get_parameter("cloud_scan_num").as_int();
-    use_system_timestamp_ = get_parameter("use_system_timestamp").as_bool();
-    range_max_ = get_parameter("range_max").as_double();
-    range_min_ = get_parameter("range_min").as_double();
-
-    cloud_frame_ = get_parameter("cloud_frame").as_string();
-    cloud_topic_ = get_parameter("cloud_topic").as_string();
-    
-    imu_frame_ = get_parameter("imu_frame").as_string();
-    imu_topic_ = get_parameter("imu_topic").as_string();
-
-    // Initialize UnitreeLidarReader
-    lsdk_ = createUnitreeLidarReader();
-
-    std::cout << "initialize_type_ = " << initialize_type_ << std::endl;
-
-    if (initialize_type_ == 1)
-    {
-        lsdk_->initializeSerial(serial_port_, baudrate_,
-                                cloud_scan_num_, use_system_timestamp_, range_min_, range_max_);
-    }
-    else if (initialize_type_ == 2)
-    {
-        lsdk_->initializeUDP(lidar_port_, lidar_ip_, local_port_, local_ip_,
-                             cloud_scan_num_, use_system_timestamp_, range_min_, range_max_);
-    }
-    else
-    {
-        std::cout << "initialize_type is not right! exit now ...\n";
-        exit(0);
-    }
-
-
-    lsdk_->setLidarWorkMode(work_mode_);
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-
-    lsdk_->resetLidar();
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    
-    // Get lidar version
-    // Added by SRT - Ensures that the Lidar is ready to send data before proceeding
-    std::cout << "Waiting for Lidar to be ready..." << std::endl;
-    std::string versionSDK;
-    std::string versionHardware;
-    std::string versionFirmware;
-    while (!lsdk_->getVersionOfLidarFirmware(versionFirmware))
-    {
-        lsdk_->runParse();
-    }
-    lsdk_->getVersionOfLidarHardware(versionHardware);
-    lsdk_->getVersionOfSDK(versionSDK);
-
-    std::cout << "lidar hardware version = " << versionHardware << std::endl
-              << "lidar firmware version = " << versionFirmware << std::endl
-              << "lidar sdk version = " << versionSDK << std::endl;
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    
-    // ROS2
-    broadcaster_ = std::make_shared<tf2_ros::TransformBroadcaster>(*this);
-    pub_cloud_ = this->create_publisher<sensor_msgs::msg::PointCloud2>(cloud_topic_, 10);
-    pub_imu_ = this->create_publisher<sensor_msgs::msg::Imu>(imu_topic_, 10);
-    timer_ = this->create_wall_timer(std::chrono::milliseconds(1), std::bind(&UnitreeLidarSDKNode::timer_callback, this));
 }
 
 void UnitreeLidarSDKNode::timer_callback()
@@ -261,4 +178,133 @@ void UnitreeLidarSDKNode::timer_callback()
             pub_cloud_->publish(cloud_msg);
         }
     }
+}
+
+rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
+UnitreeLidarSDKNode::on_configure(const rclcpp_lifecycle::State &)
+{
+    RCLCPP_INFO(this->get_logger(), "Configuring Unitree Lidar SDK Node");
+
+    // load config parameters
+    this->declare_parameter<int>("initialize_type", 2);
+    this->declare_parameter<int>("work_mode", 0);
+    this->declare_parameter<bool>("use_system_timestamp", true);
+    this->declare_parameter<double>("range_min", 0);
+    this->declare_parameter<double>("range_max", 50);
+    this->declare_parameter<int>("cloud_scan_num", 18);
+
+    this->declare_parameter<std::string>("serial_port", "/dev/ttyACM0");
+    this->declare_parameter<int>("baudrate", 4000000);
+
+    this->declare_parameter<int>("lidar_port", 6101);
+    this->declare_parameter<std::string>("lidar_ip", "192.168.1.2");
+    this->declare_parameter<int>("local_port", 6201);
+    this->declare_parameter<std::string>("local_ip", "192.168.1.62");
+
+    this->declare_parameter<std::string>("cloud_frame", "unilidar_lidar");
+    this->declare_parameter<std::string>("cloud_topic", "unilidar/cloud");
+
+    this->declare_parameter<std::string>("imu_frame", "unilidar_imu");
+    this->declare_parameter<std::string>("imu_topic", "unilidar/imu");
+
+    work_mode_ = this->get_parameter("work_mode").as_int();
+    initialize_type_ = this->get_parameter("initialize_type").as_int();
+
+    serial_port_ = this->get_parameter("serial_port").as_string();
+    baudrate_ = this->get_parameter("baudrate").as_int();
+
+    lidar_port_ = this->get_parameter("lidar_port").as_int();
+    lidar_ip_ = this->get_parameter("lidar_ip").as_string();
+    local_port_ = this->get_parameter("local_port").as_int();
+    local_ip_ = this->get_parameter("local_ip").as_string();
+
+    cloud_scan_num_ = this->get_parameter("cloud_scan_num").as_int();
+    use_system_timestamp_ = this->get_parameter("use_system_timestamp").as_bool();
+    range_max_ = this->get_parameter("range_max").as_double();
+    range_min_ = this->get_parameter("range_min").as_double();
+
+    cloud_frame_ = this->get_parameter("cloud_frame").as_string();
+    cloud_topic_ = this->get_parameter("cloud_topic").as_string();
+
+    imu_frame_ = this->get_parameter("imu_frame").as_string();
+    imu_topic_ = this->get_parameter("imu_topic").as_string();
+
+    // Initialize UnitreeLidarReader
+    lsdk_ = createUnitreeLidarReader();
+
+    RCLCPP_INFO(this->get_logger(), "initialize_type_ = ", initialize_type_);
+
+    if (initialize_type_ == 1)
+    {
+        lsdk_->initializeSerial(serial_port_, baudrate_,
+                                cloud_scan_num_, use_system_timestamp_, range_min_, range_max_);
+    }
+    else if (initialize_type_ == 2)
+    {
+        lsdk_->initializeUDP(lidar_port_, lidar_ip_, local_port_, local_ip_,
+                            cloud_scan_num_, use_system_timestamp_, range_min_, range_max_);
+    }
+    else
+    {
+        RCLCPP_ERROR(this->get_logger(), "initialize_type is not right! exit now ...");
+        exit(0);
+    }
+
+    lsdk_->setLidarWorkMode(work_mode_);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+
+    lsdk_->resetLidar();
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    
+    // Get lidar version
+    // Added by SRT - Ensures that the Lidar is ready to send data before proceeding
+    
+    RCLCPP_INFO(this->get_logger(), "Waiting for Lidar to be ready...");
+    std::string versionSDK;
+    std::string versionHardware;
+    std::string versionFirmware;
+    while (!lsdk_->getVersionOfLidarFirmware(versionFirmware))
+    {
+        lsdk_->runParse();
+    }
+    lsdk_->getVersionOfLidarHardware(versionHardware);
+    lsdk_->getVersionOfSDK(versionSDK);
+
+
+    RCLCPP_INFO(this->get_logger(), "lidar hardware version = ", versionHardware);
+    RCLCPP_INFO(this->get_logger(), "lidar firmware version = ", versionFirmware);
+    RCLCPP_INFO(this->get_logger(), "lidar sdk version = ", versionSDK);
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+
+    // ROS2
+    broadcaster_ = std::make_shared<tf2_ros::TransformBroadcaster>(*this);
+    pub_cloud_ = this->create_publisher<sensor_msgs::msg::PointCloud2>(cloud_topic_, 10);
+    pub_imu_ = this->create_publisher<sensor_msgs::msg::Imu>(imu_topic_, 10);
+    timer_ = this->create_wall_timer(std::chrono::milliseconds(1), std::bind(&UnitreeLidarSDKNode::timer_callback, this));
+
+    // Stop timer while node is inactive
+    timer_->cancel();
+
+    return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS;
+}
+
+rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
+UnitreeLidarSDKNode::on_activate(const rclcpp_lifecycle::State &)
+{
+    RCLCPP_INFO(this->get_logger(), "Activating Unitree Lidar SDK Node");
+
+    timer_->reset();
+
+    return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS;
+}
+
+rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
+UnitreeLidarSDKNode::on_deactivate(const rclcpp_lifecycle::State &)
+{
+    RCLCPP_INFO(this->get_logger(), "Deactivating Unitree Lidar SDK Node");
+
+    timer_->cancel();
+
+    return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS;
 }

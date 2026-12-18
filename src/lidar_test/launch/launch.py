@@ -2,17 +2,22 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, TimerAction
+from launch.actions import DeclareLaunchArgument, EmitEvent, RegisterEventHandler
+from launch.events import matches_action
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
-from launch_ros.actions import Node
+from launch_ros.actions import LifecycleNode, Node
+from launch_ros.event_handlers import OnStateTransition
+from launch_ros.events.lifecycle import ChangeState
+from lifecycle_msgs.msg import Transition
 
 def generate_launch_description():
     # Create Unilidar node
-    unilidar_node = Node(
+    unilidar_node = LifecycleNode(
         package='unitree_lidar_ros2',
         executable='unitree_lidar_ros2_node',
         name='unitree_lidar_ros2_node',
+        namespace='',
         output='screen',
         parameters= [
                 
@@ -67,27 +72,49 @@ def generate_launch_description():
         description='RViz config file path'
     )
 
-    fast_lio_node = TimerAction(
-        period=30.0,
-        actions=[
-            Node(
-                package='fast_lio',
-                executable='fastlio_mapping',
-                parameters=[PathJoinSubstitution([config_path, config_file]),
-                            {'use_sim_time': use_sim_time}],
-                output='screen'
-            )
-        ]
+    fast_lio_node = Node(
+        package='fast_lio',
+        executable='fastlio_mapping',
+        parameters=[PathJoinSubstitution([config_path, config_file]),
+                    {'use_sim_time': use_sim_time}],
+        output='screen'
     )
-    rviz_node = TimerAction(
-        period=30.0,
-        actions=[
-            Node(
-                package='rviz2',
-                executable='rviz2',
-                arguments=['-d', rviz_cfg],
-                condition=IfCondition(rviz_use)
-            )]
+
+    rviz_node = Node(
+        package='rviz2',
+        executable='rviz2',
+        arguments=['-d', rviz_cfg],
+        condition=IfCondition(rviz_use)
+    )
+
+    configure_unilidar = EmitEvent(
+        event=ChangeState(
+            lifecycle_node_matcher=matches_action(unilidar_node),
+            transition_id=Transition.TRANSITION_CONFIGURE,
+        )
+    )
+
+    activate_unilidar = RegisterEventHandler(
+        OnStateTransition(
+            target_lifecycle_node=unilidar_node,
+            goal_state='inactive',
+            entities=[
+                EmitEvent(
+                    event=ChangeState(
+                        lifecycle_node_matcher=matches_action(unilidar_node),
+                        transition_id=Transition.TRANSITION_ACTIVATE,
+                    )
+                )
+            ],
+        )
+    )
+
+    start_dependents_on_unilidar_active = RegisterEventHandler(
+        OnStateTransition(
+            target_lifecycle_node=unilidar_node,
+            goal_state='active',
+            entities=[fast_lio_node, rviz_node],
+        )
     )
 
     ld = LaunchDescription()
@@ -96,10 +123,10 @@ def generate_launch_description():
     ld.add_action(declare_config_file_cmd)
     ld.add_action(declare_rviz_cmd)
     ld.add_action(declare_rviz_config_path_cmd)
-    
-    ld.add_action(unilidar_node)
 
-    ld.add_action(fast_lio_node)
-    ld.add_action(rviz_node)
+    ld.add_action(start_dependents_on_unilidar_active)
+    ld.add_action(activate_unilidar)
+    ld.add_action(unilidar_node)
+    ld.add_action(configure_unilidar)
 
     return ld

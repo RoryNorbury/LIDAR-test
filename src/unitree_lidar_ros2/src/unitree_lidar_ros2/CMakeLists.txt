@@ -17,6 +17,7 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rclcpp_lifecycle REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(pcl_conversions REQUIRED)
@@ -47,7 +48,9 @@ target_link_libraries( unitree_lidar_ros2_node
 
 ament_target_dependencies(
   unitree_lidar_ros2_node
-  rclcpp std_msgs 
+  rclcpp
+  rclcpp_lifecycle
+  std_msgs
   sensor_msgs
   geometry_msgs 
   tf2_ros

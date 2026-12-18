@@ -6,9 +6,13 @@
 
 int main(int argc, char *argv[])
 {
-  const rclcpp::NodeOptions options;
   rclcpp::init(argc, argv);
-  rclcpp::spin(std::make_shared<UnitreeLidarSDKNode>());
+  auto node = std::make_shared<UnitreeLidarSDKNode>();
+
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node->get_node_base_interface());
+  executor.spin();
+
   rclcpp::shutdown();
   return 0;
 }
