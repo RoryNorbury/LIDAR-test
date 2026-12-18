@@ -232,7 +232,7 @@ UnitreeLidarSDKNode::on_configure(const rclcpp_lifecycle::State &)
     // Initialize UnitreeLidarReader
     lsdk_ = createUnitreeLidarReader();
 
-    RCLCPP_INFO(this->get_logger(), "initialize_type_ = ", initialize_type_);
+    RCLCPP_INFO(this->get_logger(), "initialize_type_ = %d", initialize_type_);
 
     if (initialize_type_ == 1)
     {
@@ -271,9 +271,16 @@ UnitreeLidarSDKNode::on_configure(const rclcpp_lifecycle::State &)
     lsdk_->getVersionOfSDK(versionSDK);
 
 
-    RCLCPP_INFO(this->get_logger(), "lidar hardware version = ", versionHardware);
-    RCLCPP_INFO(this->get_logger(), "lidar firmware version = ", versionFirmware);
-    RCLCPP_INFO(this->get_logger(), "lidar sdk version = ", versionSDK);
+
+    RCLCPP_INFO(this->get_logger(), "lidar hardware version = %s", versionHardware.c_str());
+    RCLCPP_INFO(this->get_logger(), "lidar firmware version = %s", versionFirmware.c_str());
+    RCLCPP_INFO(this->get_logger(), "lidar sdk version = %s", versionSDK.c_str());
+
+    float dirtyPercentage;
+    while(!lsdk_->getDirtyPercentage(dirtyPercentage)){
+        lsdk_->runParse();
+    }
+    RCLCPP_INFO(this->get_logger(), "dirty percentage = %.2f", dirtyPercentage);
 
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
 
@@ -303,7 +310,7 @@ rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
 UnitreeLidarSDKNode::on_deactivate(const rclcpp_lifecycle::State &)
 {
     RCLCPP_INFO(this->get_logger(), "Deactivating Unitree Lidar SDK Node");
-
+    lsdk_->stopLidarRotation();
     timer_->cancel();
 
     return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS;
